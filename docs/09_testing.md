@@ -44,7 +44,7 @@ mvn test
 Resultado esperado (todas las fases):
 
 ```
-Tests run: 139, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 146, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -213,10 +213,21 @@ print("5! = ", _Fact_(5));      // en V05
 | V04 | Funciones `void` y con valor, variable local, promoción en el argumento, global modificada, llamada anidada y dos llamadas en una expresión | ✓  |
 | V05 | Factorial y Fibonacci recursivos, `return` anticipado en una función `void` recursiva                                              | ✓         |
 | V06 | Varios elementos sin espacio automático, `float`, `bool` y las secuencias `\n`, `\t`, `\"`, `\\` y otra letra                 | ✓         |
+| V07 | Factorial con ciclo en `main`, de 0! a 12!                                                                                         | ✓         |
+| V08 | Factorial con ciclo dentro de una función (el ciclo y sus variables son locales)                                                   | ✓         |
+| V09 | Factorial recursivo                                                                                                                | ✓         |
+| V10 | Fibonacci con ciclo en `main`, de fib(0) a fib(15)                                                                                 | ✓         |
+| V11 | Fibonacci con ciclo dentro de una función                                                                                          | ✓         |
+| V12 | Fibonacci recursivo (dos llamadas en la misma expresión)                                                                           | ✓         |
+| V13 | Contextos anidados: `_Uno_` → `_Dos_` → `_Tres_`; cada una conserva su parámetro y sus locales al regresar, el temporal del llamador sobrevive a la llamada y la función más interna modifica una global | ✓ |
 | E01 | División entre cero                                                                                                                | ✓         |
 | E02 | Variable global que nunca recibió valor                                                                                            | ✓         |
 | E03 | `read` de un `int` que recibe `2.5`                                                                                                | ✓         |
 | E04 | Recursión sin caso base: límite de llamadas anidadas                                                                               | ✓         |
+
+Los programas V07–V13 también están en la carpeta `ejemplos/` de la raíz, sin los bloques de
+prueba. Ahí las versiones de factorial y Fibonacci leen n con `read` en lugar de imprimir una
+tabla fija, para probarlas con cualquier valor.
 
 ---
 

@@ -24,6 +24,8 @@ import java.util.Deque;
  * Por eso la misma dirección local (por ejemplo 3000) es una casilla distinta en cada llamada
  *
  * Solo recibe direcciones y tamaños: nunca nombres
+ *
+ * La usa VirtualMachine: toda lectura y escritura de la ejecución pasa por aquí
  */
 public final class ExecutionMemory {
 
@@ -149,7 +151,7 @@ public final class ExecutionMemory {
         return stack.pop().returnQuad();
     }
 
-    /** Registros en la pila (main cuenta como 1) */
+    /** Registros en la pila (main cuenta como 1). Lo usan las pruebas */
     public int depth() {
         return stack.size();
     }

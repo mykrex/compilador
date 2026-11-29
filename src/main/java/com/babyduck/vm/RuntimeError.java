@@ -6,6 +6,8 @@ package com.babyduck.vm;
  *
  * La memoria no conoce el cuádruplo que se está ejecutando: lanza el error solo con el
  * detalle y la máquina virtual le agrega el número de cuádruplo con {@link #atQuad(int)}
+ *
+ * La lanzan ExecutionMemory y VirtualMachine; Main la atrapa e imprime el mensaje
  */
 public final class RuntimeError extends RuntimeException {
 
@@ -24,10 +26,5 @@ public final class RuntimeError extends RuntimeException {
     /** El mismo error con el mensaje completo: "Error de ejecución en el cuádruplo N: detalle" */
     public RuntimeError atQuad(int quad) {
         return new RuntimeError("Error de ejecución en el cuádruplo " + quad + ": " + detail, detail);
-    }
-
-    /** Solo el detalle, sin el número de cuádruplo */
-    public String detail() {
-        return detail;
     }
 }

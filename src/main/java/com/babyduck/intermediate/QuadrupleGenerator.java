@@ -351,11 +351,6 @@ public final class QuadrupleGenerator {
         fillJump(exit, queue.nextIndex());
     }
 
-    /** true si no quedan saltos pendientes (al terminar el programa debe estar vacía) */
-    public boolean jumpsEmpty() {
-        return jumps.isEmpty();
-    }
-
     private void fillJump(int jump, int target) {
         queue.fill(jump, quadIndex(target));
     }

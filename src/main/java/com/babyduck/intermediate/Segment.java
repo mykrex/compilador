@@ -3,6 +3,9 @@ package com.babyduck.intermediate;
 /**
  * Segmentos de la memoria virtual. Cada segmento tiene un rango de direcciones por tipo
  * (ver {@link VirtualMemory})
+ *
+ * La usan VirtualMemory y ConstantTable (rangos), SemanticAnalyzer (al declarar variables) y
+ * ExecutionMemory (para elegir el bloque de una dirección)
  */
 public enum Segment {
     /** Variables globales (viven todo el programa) */

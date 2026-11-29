@@ -6,6 +6,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pruebas de VariableTable: agregar y buscar, duplicado rechazado, variable inexistente y
+ * orden de declaración
+ */
 class VariableTableTest {
 
     @Test

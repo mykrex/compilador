@@ -1,0 +1,18 @@
+// Fibonacci con ciclo en main: lee n e imprime fib(n)
+program _FibonacciMain_;
+var _N_, _I_, _A_, _B_, _T_ : int;
+main {
+    print("Da un número entero (0 a 46): ");
+    read(_N_);
+    _A_ = 0;
+    _B_ = 1;
+    _I_ = 0;
+    while (_I_ < _N_) do {
+        _T_ = _A_ + _B_;
+        _A_ = _B_;
+        _B_ = _T_;
+        _I_ = _I_ + 1;
+    };
+    print("fib(", _N_, ") = ", _A_);
+}
+end

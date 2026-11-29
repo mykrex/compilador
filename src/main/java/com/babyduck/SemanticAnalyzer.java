@@ -16,6 +16,7 @@ import com.babyduck.semantic.Op;
 import com.babyduck.semantic.SemanticCube;
 import com.babyduck.semantic.Type;
 import com.babyduck.semantic.VariableInfo;
+import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
@@ -29,13 +30,16 @@ import java.util.List;
  * declaraciones repetidas. También valida el uso: variables y funciones
  * no declaradas, llamadas, asignaciones, condiciones, expresiones y return
  *
- * Además genera los cuádruplos de las expresiones, los estatutos lineales y los saltos
- * de if y while con {@link QuadrupleGenerator}. Las expresiones no devuelven su tipo: dejan su resultado
+ * Además genera, con {@link QuadrupleGenerator}, los cuádruplos de las expresiones, los
+ * estatutos lineales, los saltos de if y while y las funciones (ERA, PARAM, GOSUB, RETURN y
+ * ENDFUNC). Las expresiones no devuelven su tipo: dejan su resultado
  * (operando y tipo) en las pilas del generador, y quien las usa lo saca de ahí.
  * Si una parte de una expresión ya es ERROR, ese error ya se reportó y no se reporta otro
  *
- * Se usa un Visitor, aunque ya no devuelva tipos, porque permite acciones a mitad de
+ * Es un Visitor que no devuelve valores ({@code Void}) porque permite acciones a mitad de
  * una regla (por ejemplo, el GOTOF entre la condición y el cuerpo de un if o un while)
+ *
+ * Lo usa BabyDuckAnalyzer.compile, solo si no hubo errores léxicos ni sintácticos
  */
 public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
 
@@ -111,12 +115,7 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
 
         // punto 6: registrar la función (dirección de regreso, todos los caminos, alcance nuevo)
         // Se registra antes de los parámetros y el cuerpo, así puede llamarse a sí misma
-        NameKind use = directory.globalUse(name);
-        if (use == NameKind.FUNCTION) {
-            error(nameToken, "la función " + name + " ya fue declarada");
-        } else if (use != null) {
-            error(nameToken, name + " ya se usa como " + describe(use));
-        } else {
+        if (isGlobalNameFree(nameToken, NameKind.FUNCTION, "la función " + name + " ya fue declarada")) {
             directory.addFunction(function);
         }
         // Aunque el nombre esté repetido, se revisa su contenido para reportar todos los errores
@@ -265,39 +264,56 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
     public Void visitReturnStmt(BabyDuckParser.ReturnStmtContext ctx) {
         Token keyword = ctx.RETURN().getSymbol();
         BabyDuckParser.ExpressionContext value = ctx.expression();
-
         if (currentFunction == null) {
-            error(keyword, "return solo puede usarse dentro de una función");
-            if (value != null) evaluate(value);                          // errores dentro del valor
-            return null;
-        }
-
-        String name = currentFunction.name();
-        Type returnType = currentFunction.returnType();
-        if (returnType == Type.VOID) {
-            if (value != null) {
-                error(keyword, "la función " + name + " es void, no puede regresar un valor");
-                evaluate(value);
-            }
-            if (value == null) {
-                generator.emitReturn(null, null);                        // return; en void: RETURN _ _ _
-            }
-            return null;                                                 // return; en void es válido
-        }
-        if (value == null) {
-            error(keyword, "la función " + name + " debe regresar un valor " + returnType.display());
-            return null;
-        }
-        TypedOperand result = evaluate(value);
-        if (!result.isError() && !cube.canAssign(returnType, result.type())) {
-            error(value.getStart(), "la función " + name + " regresa " + returnType.display()
-                    + ", no puede regresar " + result.type().display());
-        } else if (!result.isError()) {
-            // return con valor: RETURN valor _ dirección de regreso (global de la función)
-            generator.emitReturn(result.operand(),
-                    generator.returnSlot(name, returnType, currentFunction.returnAddress()));
+            returnOutsideFunction(keyword, value);
+        } else if (currentFunction.returnType() == Type.VOID) {
+            returnInVoid(keyword, value);
+        } else {
+            returnWithValue(keyword, value);
         }
         return null;
+    }
+
+    /** return en main: es error; si trae valor, se evalúa para reportar los errores de adentro */
+    private void returnOutsideFunction(Token keyword, BabyDuckParser.ExpressionContext value) {
+        error(keyword, "return solo puede usarse dentro de una función");
+        if (value != null) {
+            evaluate(value);
+        }
+    }
+
+    /** {@code return;} en void es válido (sale de la función); {@code return valor;} en void es error */
+    private void returnInVoid(Token keyword, BabyDuckParser.ExpressionContext value) {
+        if (value == null) {
+            generator.emitReturn(null, null);                            // RETURN _ _ _
+        } else {
+            error(keyword, "la función " + currentFunction.name() + " es void, no puede regresar un valor");
+            evaluate(value);
+        }
+    }
+
+    /**
+     * Función con valor: el return debe traer un valor que se pueda asignar al tipo de retorno.
+     * Genera RETURN valor _ dirección de regreso (la global de la función)
+     */
+    private void returnWithValue(Token keyword, BabyDuckParser.ExpressionContext value) {
+        String name = currentFunction.name();
+        Type returnType = currentFunction.returnType();
+        if (value == null) {
+            error(keyword, "la función " + name + " debe regresar un valor " + returnType.display());
+            return;
+        }
+        TypedOperand result = evaluate(value);
+        if (result.isError()) {
+            return;                                                      // ya se reportó
+        }
+        if (cube.canAssign(returnType, result.type())) {
+            generator.emitReturn(result.operand(),
+                    generator.returnSlot(name, returnType, currentFunction.returnAddress()));
+        } else {
+            error(value.getStart(), "la función " + name + " regresa " + returnType.display()
+                    + ", no puede regresar " + result.type().display());
+        }
     }
 
     // Expresiones: dejan su resultado en las pilas. Después de cada operando se revisa
@@ -320,31 +336,32 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
     /** {@code term ((+|-) term)*}, de izquierda a derecha */
     @Override
     public Void visitExp(BabyDuckParser.ExpContext ctx) {
-        for (int i = 0; i < ctx.term().size(); i++) {
-            if (i > 0) {
-                pushOperator(operatorBefore(ctx, i));                    // punto 26: meter el operador
-            }
-            visit(ctx.term(i));
-            if (generator.topIs(Op.PLUS, Op.MINUS)) {
-                report(generator.generateBinary());                      // punto 28: cuádruplo + -
-            }
-        }
+        visitOperands(ctx, ctx.term(), Op.PLUS, Op.MINUS);               // puntos 26 y 28 con + -
         return null;
     }
 
     /** {@code factor ((*|/) factor)*}, de izquierda a derecha */
     @Override
     public Void visitTerm(BabyDuckParser.TermContext ctx) {
-        for (int i = 0; i < ctx.factor().size(); i++) {
+        visitOperands(ctx, ctx.factor(), Op.MULT, Op.DIV);               // puntos 26 y 28 con * /
+        return null;
+    }
+
+    /**
+     * Recorre los operandos de un exp o un term de izquierda a derecha. Antes de cada operando
+     * (salvo el primero) mete su operador; después de cada uno, si el tope de la pila es un
+     * operador de este nivel ({@code ops}), genera su cuádruplo
+     */
+    private void visitOperands(ParserRuleContext ctx, List<? extends ParserRuleContext> operands, Op... ops) {
+        for (int i = 0; i < operands.size(); i++) {
             if (i > 0) {
                 pushOperator(operatorBefore(ctx, i));                    // punto 26: meter el operador
             }
-            visit(ctx.factor(i));
-            if (generator.topIs(Op.MULT, Op.DIV)) {
-                report(generator.generateBinary());                      // punto 28: cuádruplo * /
+            visit(operands.get(i));
+            if (generator.topIs(ops)) {
+                report(generator.generateBinary());                      // punto 28: cuádruplo + - o * /
             }
         }
-        return null;
     }
 
     /** {@code (+|-)? ( (expresión) | llamada | _Id_ | constante )} */
@@ -388,12 +405,7 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
         String name = token.getText();
 
         if (currentFunction == null) {                                   // global
-            NameKind use = directory.globalUse(name);
-            if (use == NameKind.GLOBAL_VARIABLE) {
-                error(token, "la variable " + name + " ya fue declarada");
-            } else if (use != null) {
-                error(token, name + " ya se usa como " + describe(use));
-            } else {
+            if (isGlobalNameFree(token, NameKind.GLOBAL_VARIABLE, "la variable " + name + " ya fue declarada")) {
                 directory.globals().add(withAddress(token, name, type, Segment.GLOBAL));
             }
             return;
@@ -404,9 +416,7 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
             error(token, name + " ya fue declarado en la función " + currentFunction.name());
             return;
         }
-        NameKind use = directory.globalUse(name);
-        if (use != null) {
-            error(token, name + " ya se usa como " + describe(use));
+        if (!isGlobalNameFree(token, null, null)) {
             return;
         }
         VariableInfo variable = withAddress(token, name, type, Segment.LOCAL);
@@ -415,6 +425,28 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
         } else {
             currentFunction.addLocal(variable);
         }
+    }
+
+    /**
+     * ¿El nombre está libre en el espacio de nombres global (programa, globales y funciones)?
+     * Si no lo está, reporta un solo error: {@code repeated} si ya es de la misma clase
+     * ({@code sameKind}), o "ya se usa como …" si es de otra
+     *
+     * @param sameKind clase de lo que se declara; {@code null} para una local o un parámetro,
+     *                 que nunca repite una clase global
+     */
+    private boolean isGlobalNameFree(Token token, NameKind sameKind, String repeated) {
+        String name = token.getText();
+        NameKind use = directory.globalUse(name);
+        if (use == null) {
+            return true;
+        }
+        if (use == sameKind) {
+            error(token, repeated);
+        } else {
+            error(token, name + " ya se usa como " + describe(use));
+        }
+        return false;
     }
 
     /**
@@ -507,13 +539,7 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
 
         // punto 17: validar la función (existe, no void en expresión, número de argumentos)
         if (function == null) {
-            if (directory.lookupVariable(name, currentFunction) != null) {
-                error(nameToken, name + " es una variable, no una función");
-            } else if (directory.globalUse(name) == NameKind.PROGRAM) {
-                error(nameToken, name + " es el nombre del programa");
-            } else {
-                error(nameToken, "la función " + name + " no está declarada");
-            }
+            reportNotAFunction(nameToken);
             args.forEach(this::evaluateArgument);                        // errores dentro de los argumentos
             if (inExpression) {
                 generator.pushOperand(Operand.ERROR);
@@ -525,27 +551,57 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
         if (voidValue) {
             error(nameToken, "la función " + name + " es void y no devuelve un valor");
         }
+        List<Operand> values = checkArguments(nameToken, function, args);
+        emitCall(function, values, inExpression, voidValue);             // punto 21: ERA, PARAM, GOSUB y copia del regreso
+    }
 
+    /** El nombre llamado no es una función declarada: reporta qué es en realidad */
+    private void reportNotAFunction(Token nameToken) {
+        String name = nameToken.getText();
+        if (directory.lookupVariable(name, currentFunction) != null) {
+            error(nameToken, name + " es una variable, no una función");
+        } else if (directory.globalUse(name) == NameKind.PROGRAM) {
+            error(nameToken, name + " es el nombre del programa");
+        } else {
+            error(nameToken, "la función " + name + " no está declarada");
+        }
+    }
+
+    /**
+     * Evalúa los argumentos en orden y revisa su número y el tipo de cada uno contra los
+     * parámetros. Con otro número de argumentos hay un solo error y no se comparan los tipos
+     *
+     * @return el operando de cada argumento; vacía si el número de argumentos no coincide
+     */
+    private List<Operand> checkArguments(Token nameToken, FunctionInfo function,
+                                         List<BabyDuckParser.ExpressionContext> args) {
+        String name = function.name();
         int expected = function.paramCount();
         List<Operand> values = new ArrayList<>();                        // resultado de cada argumento
-        if (args.size() != expected) {
-            // Un solo error por llamada: con otro número de argumentos no se comparan los tipos
+        if (args.size() != expected) {                                   // punto 17: número de argumentos
             error(nameToken, name + " espera " + expected
                     + (expected == 1 ? " argumento" : " argumentos") + ", recibió " + args.size());
             args.forEach(this::evaluateArgument);
-        } else {
-            for (int i = 0; i < expected; i++) {
-                TypedOperand arg = evaluateArgument(args.get(i));
-                Type paramType = function.params().get(i).type();
-                if (!arg.isError() && !cube.canAssign(paramType, arg.type())) {
-                    error(args.get(i).getStart(), "argumento " + (i + 1) + " de " + name
-                            + ": no se puede pasar " + arg.type().display() + " a " + paramType.display());
-                }
-                values.add(arg.operand());                               // punto 20: guardar y revisar el argumento
-            }
+            return values;
         }
+        for (int i = 0; i < expected; i++) {
+            TypedOperand arg = evaluateArgument(args.get(i));
+            Type paramType = function.params().get(i).type();
+            if (!arg.isError() && !cube.canAssign(paramType, arg.type())) {
+                error(args.get(i).getStart(), "argumento " + (i + 1) + " de " + name
+                        + ": no se puede pasar " + arg.type().display() + " a " + paramType.display());
+            }
+            values.add(arg.operand());                                   // punto 20: guardar y revisar el argumento
+        }
+        return values;
+    }
 
-        // punto 21: ERA, PARAM por argumento, GOSUB y, en expresión, copia del regreso
+    /**
+     * Punto 21: ERA, un PARAM por argumento y GOSUB. En una expresión deja en las pilas el
+     * temporal con la copia del valor de regreso (o ERROR si la función es void)
+     */
+    private void emitCall(FunctionInfo function, List<Operand> values, boolean inExpression, boolean voidValue) {
+        String name = function.name();
         generator.emitEra(name, function.startQuad());                   // ERA después de los argumentos
         for (int i = 0; i < values.size(); i++) {
             generator.emitParam(values.get(i), i + 1,                    // PARAM argumento _ k
@@ -602,7 +658,7 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
      * Sin etiquetas en la gramática, los hijos quedan alternados:
      * [operando, op, operando, op, operando], así que el operador i está en la posición 2i-1
      */
-    private static Token operatorBefore(org.antlr.v4.runtime.ParserRuleContext ctx, int i) {
+    private static Token operatorBefore(ParserRuleContext ctx, int i) {
         return ((TerminalNode) ctx.getChild(2 * i - 1)).getSymbol();
     }
 

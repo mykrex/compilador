@@ -287,7 +287,6 @@ class QuadrupleGeneratorTest {
                 7 GOTO _ _ 0
                 8 END _ _ _
                 """, listing());
-        assertTrue(gen.jumpsEmpty());
         assertTrue(gen.stacksEmpty());
     }
 

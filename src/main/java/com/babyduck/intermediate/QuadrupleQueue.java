@@ -11,6 +11,8 @@ import java.util.List;
  * pero se guardan en un ArrayList y no en una cola pura, para tener acceso por índice
  * a cuádruplos ya generados (por ejemplo, para rellenar el destino de un salto).
  * Se numera desde 0: el número de un cuádruplo es su posición en la lista
+ *
+ * La llena QuadrupleGenerator; Main la imprime y VirtualMachine la ejecuta
  */
 public final class QuadrupleQueue {
 
@@ -49,14 +51,6 @@ public final class QuadrupleQueue {
     /** Número que tendrá el próximo cuádruplo */
     public int nextIndex() {
         return quadruples.size();
-    }
-
-    public int size() {
-        return quadruples.size();
-    }
-
-    public Quadruple get(int index) {
-        return quadruples.get(index);
     }
 
     /** Todos los cuádruplos, en orden (solo lectura) */

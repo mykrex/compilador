@@ -4,6 +4,9 @@ package com.babyduck.semantic;
  * Una variable o un parámetro declarado, con su dirección virtual
  *
  * La dirección se asigna al declararla (global o local, según el alcance)
+ *
+ * La crea SemanticAnalyzer y la guardan VariableTable y FunctionInfo; QuadrupleGenerator la
+ * convierte en operando
  */
 public record VariableInfo(String name, Type type, int address) {
 

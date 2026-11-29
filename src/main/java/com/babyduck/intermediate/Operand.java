@@ -14,6 +14,9 @@ import com.babyduck.semantic.Type;
  *
  * El tipo guardado aquí es una copia: durante la generación, el tipo con el que se
  * consulta el cubo es el que sale de la pila de tipos
+ *
+ * Lo usan Quadruple, QuadrupleQueue (al imprimir) y SemanticAnalyzer; la máquina virtual
+ * solo lee su dirección
  */
 public final class Operand {
 

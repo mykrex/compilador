@@ -1,0 +1,21 @@
+// Fibonacci con ciclo dentro de una función: lee n e imprime _Fib_(n)
+program _FibonacciFuncion_;
+var _K_ : int;
+int _Fib_(_N_ : int) [ var _I_, _A_, _B_, _T_ : int; {
+    _A_ = 0;
+    _B_ = 1;
+    _I_ = 0;
+    while (_I_ < _N_) do {
+        _T_ = _A_ + _B_;
+        _A_ = _B_;
+        _B_ = _T_;
+        _I_ = _I_ + 1;
+    };
+    return _A_;
+} ];
+main {
+    print("Da un número entero (0 a 46): ");
+    read(_K_);
+    print("fib(", _K_, ") = ", _Fib_(_K_));
+}
+end

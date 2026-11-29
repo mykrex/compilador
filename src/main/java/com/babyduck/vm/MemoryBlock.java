@@ -13,6 +13,8 @@ import java.util.BitSet;
  * existen en el bloque de constantes
  *
  * El bloque no conoce direcciones: recibe la casilla ya calculada (dirección - base)
+ *
+ * Lo usan ExecutionMemory (global y constantes) y ActivationRecord (locales y temporales)
  */
 public final class MemoryBlock {
 

@@ -2,6 +2,9 @@ package com.babyduck.semantic;
 
 /**
  * Operadores que consulta el cubo semántico
+ *
+ * Lo usan SemanticCube (llave del cubo), QuadrupleGenerator (pila de operadores) y
+ * SemanticAnalyzer (al leer el operador del árbol)
  */
 public enum Op {
     PLUS("+"),

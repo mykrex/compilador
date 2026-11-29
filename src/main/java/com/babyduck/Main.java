@@ -18,6 +18,11 @@ import java.util.List;
  *   java com.babyduck.Main programa.bd            analiza léxico + sintaxis + semántica, genera los cuádruplos
  *                                                 y, si no hay errores, los ejecuta en la máquina virtual
  *   java com.babyduck.Main programa.bd --tokens   además imprime la lista de tokens
+ *
+ * Si el programa es válido imprime el árbol sintáctico, el directorio de funciones, la fila de
+ * cuádruplos y la tabla de constantes, y después lo ejecuta (sección "=== Ejecución ===").
+ * Si no, imprime la lista de errores. Termina con código 1 si hubo errores de compilación o
+ * de ejecución
  */
 public class Main {
 

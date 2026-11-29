@@ -13,6 +13,9 @@ import java.util.function.BiConsumer;
  * Un mapa {@code valor → dirección} por tipo (int, float, letrero). La llave es el valor ya
  * convertido (Integer, Double o el contenido del letrero), no el texto del programa: así
  * {@code 2.5} y {@code 2.50} comparten dirección. Los mapas conservan el orden de aparición
+ *
+ * La llena QuadrupleGenerator (fábrica de operandos); Main la imprime y ExecutionMemory la
+ * carga en el bloque de constantes antes de ejecutar
  */
 public final class ConstantTable {
 

@@ -51,7 +51,7 @@ class ExecutionMemoryTest {
         assertEquals(4, memory.readInt(1000));
 
         RuntimeError error = assertThrows(RuntimeError.class, () -> memory.readInt(1001));
-        assertEquals("la dirección 1001 no tiene valor", error.detail());
+        assertEquals("la dirección 1001 no tiene valor", error.getMessage());
         assertEquals("Error de ejecución en el cuádruplo 5: la dirección 1001 no tiene valor",
                 error.atQuad(5).getMessage());
     }
@@ -86,7 +86,7 @@ class ExecutionMemoryTest {
                 memory.enterCall(1);
             }
         });
-        assertTrue(error.detail().contains("llamadas anidadas"));
+        assertTrue(error.getMessage().contains("llamadas anidadas"));
         assertEquals(ExecutionMemory.MAX_CALLS, memory.depth());
     }
 }

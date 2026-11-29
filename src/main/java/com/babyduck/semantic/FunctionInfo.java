@@ -17,6 +17,8 @@ import java.util.List;
  * Al terminar de compilar la función se guardan su cuádruplo de inicio, la cantidad de
  * locales y temporales por tipo, y se libera la tabla local: lo que necesita una llamada
  * (parámetros con su dirección, inicio, tamaño y dirección de regreso) queda aquí
+ *
+ * La crea SemanticAnalyzer y la guarda FunctionDirectory; VirtualMachine lee su inicio y tamaños
  */
 public final class FunctionInfo {
 

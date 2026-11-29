@@ -1,0 +1,15 @@
+// Factorial con ciclo en main: lee n e imprime n!
+program _FactorialMain_;
+var _N_, _I_, _F_ : int;
+main {
+    print("Da un número entero (0 a 12): ");
+    read(_N_);
+    _F_ = 1;
+    _I_ = 1;
+    while (_I_ < _N_ + 1) do {
+        _F_ = _F_ * _I_;
+        _I_ = _I_ + 1;
+    };
+    print(_N_, "! = ", _F_);
+}
+end

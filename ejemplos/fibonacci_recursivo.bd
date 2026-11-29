@@ -1,0 +1,15 @@
+// Fibonacci recursivo: lee n e imprime _Fib_(n)
+program _FibonacciRecursivo_;
+var _K_ : int;
+int _Fib_(_N_ : int) [ {
+    if (_N_ < 2) {
+        return _N_;
+    };
+    return _Fib_(_N_ - 1) + _Fib_(_N_ - 2);
+} ];
+main {
+    print("Da un número entero (0 a 25): ");
+    read(_K_);
+    print("fib(", _K_, ") = ", _Fib_(_K_));
+}
+end

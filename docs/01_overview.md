@@ -59,6 +59,7 @@ operación, direcciones, la tabla de constantes y los tamaños e inicios del dir
 compilador/
 ├── pom.xml                                  Configuración de Maven y ANTLR
 ├── docs/                                    Esta documentación
+├── ejemplos/                                Programas .bd listos para ejecutar (factorial, Fibonacci, contextos anidados)
 └── src/
     ├── main/
     │   ├── antlr4/com/babyduck/BabyDuck.g4  Gramática: tokens + reglas

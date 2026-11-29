@@ -10,7 +10,8 @@ import java.util.List;
 
 /**
  * Recolecta los errores del lexer y del parser en una lista,
- * en lugar de solo imprimirlos en consola (comportamiento por defecto de ANTLR)
+ * en lugar de solo imprimirlos en consola (comportamiento por defecto de ANTLR),
+ * y también los errores semánticos que reporta SemanticAnalyzer
  * Así Main puede decidir qué mostrar y las pruebas pueden contar los errores
  */
 public class ErrorCollector extends BaseErrorListener {

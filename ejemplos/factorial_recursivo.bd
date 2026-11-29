@@ -1,0 +1,15 @@
+// Factorial recursivo: lee n e imprime _Fact_(n)
+program _FactorialRecursivo_;
+var _K_ : int;
+int _Fact_(_N_ : int) [ {
+    if (_N_ < 2) {
+        return 1;
+    };
+    return _N_ * _Fact_(_N_ - 1);
+} ];
+main {
+    print("Da un número entero (0 a 12): ");
+    read(_K_);
+    print(_K_, "! = ", _Fact_(_K_));
+}
+end

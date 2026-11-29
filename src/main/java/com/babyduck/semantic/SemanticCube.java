@@ -15,6 +15,9 @@ import java.util.Map;
  *
  * Para {@code ASSIGN}, el tipo izquierdo es el 'destino' y el derecho el 'valor';
  * si la asignación es válida, el resultado es el tipo del destino
+ *
+ * Lo consultan QuadrupleGenerator (en cada operación y asignación) y SemanticAnalyzer
+ * (argumentos de una llamada y valor de return)
  */
 public final class SemanticCube {
 

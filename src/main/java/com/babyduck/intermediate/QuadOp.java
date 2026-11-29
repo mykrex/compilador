@@ -11,6 +11,9 @@ import com.babyduck.semantic.Op;
  * Cada operador tiene un código numérico fijo, escrito a mano (no se usa ordinal(),
  * que cambiaría si alguien reordena el enum). En memoria el cuádruplo guarda el enum;
  * la máquina virtual elige qué hacer según el código
+ *
+ * La usan QuadrupleGenerator (al emitir), Quadruple y QuadrupleQueue (al imprimir);
+ * VirtualMachine solo usa el código
  */
 public enum QuadOp {
     PLUS(1, "+"),

@@ -1,0 +1,37 @@
+// V13: contextos anidados: _Uno_ llama a _Dos_ y _Dos_ a _Tres_; cada una conserva su parámetro y sus locales al regresar, el temporal del llamador sobrevive a la llamada y _Tres_ modifica una global
+program _V13_;
+var _G_, _R_ : int;
+int _Tres_(_C_ : int) [ var _Z_ : int; {
+    _Z_ = _C_ * 100;
+    _G_ = _G_ + _C_;
+    print("Tres: C = ", _C_, ", Z = ", _Z_);
+    return _Z_ + 3;
+} ];
+int _Dos_(_B_ : int) [ var _Y_, _S2_ : int; {
+    _Y_ = _B_ * 10;
+    print("Dos antes: B = ", _B_, ", Y = ", _Y_);
+    _S2_ = _Y_ + _B_ + _Tres_(_B_ + 1);
+    print("Dos después: B = ", _B_, ", Y = ", _Y_, ", S2 = ", _S2_);
+    return _S2_;
+} ];
+int _Uno_(_A_ : int) [ var _X_, _S1_ : int; {
+    _X_ = _A_ + 5;
+    print("Uno antes: A = ", _A_, ", X = ", _X_);
+    _S1_ = _X_ * 2 + _Dos_(_A_ + 1);
+    print("Uno después: A = ", _A_, ", X = ", _X_, ", S1 = ", _S1_);
+    return _S1_;
+} ];
+main {
+    _G_ = 0;
+    _R_ = _Uno_(1);
+    print("main: R = ", _R_, ", G = ", _G_);
+}
+end
+
+// salida:
+// Uno antes: A = 1, X = 6
+// Dos antes: B = 2, Y = 20
+// Tres: C = 3, Z = 300
+// Dos después: B = 2, Y = 20, S2 = 325
+// Uno después: A = 1, X = 6, S1 = 337
+// main: R = 337, G = 3

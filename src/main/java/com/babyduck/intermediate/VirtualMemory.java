@@ -27,6 +27,10 @@ import java.util.Set;
  *
  * Si un rango se llena no se lanza excepción (es un error del programa, no del compilador):
  * la dirección es {@link #OVERFLOW} y el mensaje queda pendiente en {@link #takeOverflows()}
+ *
+ * La usan QuadrupleGenerator (fábrica de operandos), SemanticAnalyzer (direcciones de las
+ * variables y tamaños de cada función) y, en ejecución, ExecutionMemory, que traduce cada
+ * dirección con {@link #rangeOf} y {@link #cellOf}
  */
 public final class VirtualMemory {
 

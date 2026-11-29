@@ -13,6 +13,8 @@ import java.util.Map;
  *
  * Las estructuras solo guardan y buscan. Las reglas de nombres y los
  * mensajes de error los aplica el recorrido del árbol, que conoce línea y columna
+ *
+ * Lo llena SemanticAnalyzer; Main lo imprime y VirtualMachine toma de él tamaños e inicios
  */
 public final class FunctionDirectory {
 
@@ -72,10 +74,6 @@ public final class FunctionDirectory {
     /** La función con ese nombre, o {@code null} si no existe */
     public FunctionInfo getFunction(String name) {
         return functions.get(name);
-    }
-
-    public boolean containsFunction(String name) {
-        return functions.containsKey(name);
     }
 
     /** Todas las funciones, en orden de declaración (solo lectura) */

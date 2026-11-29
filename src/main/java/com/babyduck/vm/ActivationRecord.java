@@ -8,6 +8,8 @@ import com.babyduck.semantic.MemorySize;
  * Tiene un bloque para sus locales (parámetros incluidos) y otro para sus temporales, del
  * tamaño guardado en el directorio, y el número de cuádruplo al que se regresa al terminar.
  * El de main solo tiene temporales
+ *
+ * Lo crea y lo apila ExecutionMemory
  */
 public final class ActivationRecord {
 

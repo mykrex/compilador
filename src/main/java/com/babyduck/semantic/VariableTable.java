@@ -10,6 +10,8 @@ import java.util.Map;
  *
  * Se implementa con {@code LinkedHashMap} : búsqueda e inserción O(1) por nombre,
  * como un {@code HashMap}, y además conserva el orden de declaración al recorrerla
+ *
+ * La usan FunctionDirectory (globales) y FunctionInfo (locales de cada función)
  */
 public final class VariableTable {
 
@@ -43,7 +45,7 @@ public final class VariableTable {
         variables.clear();
     }
 
-    /** Todas las variables, en orden de declaración (solo lectura) */
+    /** Todas las variables, en orden de declaración (solo lectura). Lo usan las pruebas */
     public Collection<VariableInfo> all() {
         return Collections.unmodifiableCollection(variables.values());
     }

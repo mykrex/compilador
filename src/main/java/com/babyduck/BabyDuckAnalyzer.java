@@ -12,7 +12,9 @@ import com.babyduck.semantic.FunctionDirectory;
 import java.util.List;
 
 /**
- * Punto único para ejecutar el Scanner (lexer) y el Parser
+ * Punto único para compilar un programa: Scanner (lexer), Parser y, si no hubo errores
+ * léxicos ni sintácticos, la semántica, que genera los cuádruplos en la misma pasada.
+ * También separa los tokens de una entrada ({@link #tokenize}, para la opción --tokens)
  * Lo usan tanto Main como las pruebas, para que ambos analicen exactamente igual
  */
 public final class BabyDuckAnalyzer {

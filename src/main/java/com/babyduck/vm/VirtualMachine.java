@@ -25,6 +25,8 @@ import java.util.Map;
  *
  * Ciclo: leer el cuádruplo del IP, ejecutarlo según su código (switch) y pasar al
  * siguiente, o al que indique un salto, hasta END
+ *
+ * La crea Main después de compilar sin errores
  */
 public final class VirtualMachine {
 

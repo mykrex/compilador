@@ -5,6 +5,8 @@ package com.babyduck.intermediate;
  *
  * Las variables, los temporales, las constantes y los letreros tienen su propio rango
  * de direcciones virtuales (ver {@link VirtualMemory})
+ *
+ * La usan Operand y QuadrupleQueue (para decidir cómo imprimir cada operando)
  */
 public enum OperandKind {
     /** Variable o parámetro declarado por el programador */
@@ -17,9 +19,9 @@ public enum OperandKind {
     STRING,
     /** Número de cuádruplo: destino de un GOTO o GOTOF (no es una dirección de memoria) */
     QUAD_INDEX,
-    /** Nombre de una función: operando de ERA y GOSUB (no es una dirección de memoria) */
+    /** Función: operando de ERA y GOSUB; guarda el número de su primer cuádruplo (no es una dirección de memoria) */
     FUNCTION,
-    /** Número de parámetro de PARAM, desde 1 (no es una dirección de memoria) */
+    /** Número de parámetro de PARAM, desde 1; guarda la dirección local del parámetro */
     PARAM_INDEX,
     /**
      * Marca interna de una expresión con error; nunca aparece en una fila entregada

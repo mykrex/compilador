@@ -10,6 +10,8 @@ package com.babyduck.semantic;
  *                 (existe para que la memoria virtual pueda darle su rango a los letreros)
  * {@code ERROR}: resultado de cualquier combinación inválida en el cubo semántico
  *
+ * Lo usan las estructuras semánticas, el generador y la memoria (cada tipo tiene su rango de
+ * direcciones y su arreglo en ejecución)
  */
 public enum Type {
     INT,

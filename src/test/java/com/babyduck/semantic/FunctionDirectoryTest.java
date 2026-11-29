@@ -6,6 +6,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Pruebas de FunctionInfo y FunctionDirectory sin compilar programas: parámetros ordenados y
+ * en la tabla local, tabla local liberada al terminar la función, duplicados, búsqueda de
+ * la función a las globales y un solo espacio de nombres
+ */
 class FunctionDirectoryTest {
 
     /** int _Suma_(_A_ : int, _B_ : float) [ var _C_ : int; { ... } ]; */
