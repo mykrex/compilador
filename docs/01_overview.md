@@ -1,7 +1,7 @@
 # Compilador BabyDuck
 
 **Autor(a):** Maria Quetzalli Ramirez Martinez · **Matrícula:** A01753959
-**Materia:** Desarrollo de aplicaciones avanzadas de ciencias computacionales · **Profesor(a):** [Nombre]
+**Materia:** Desarrollo de aplicaciones avanzadas de ciencias computacionales · **Profesora:** Elda Guadalupe Quiroga González
 
 ## Índice
 
@@ -21,7 +21,7 @@
 
 ## Descripción
 
-Este proyecto implementa un compilador para **BabyDuck**, un mini-lenguaje imperativo con variables enteras y flotantes, funciones con parámetros, condiciones, ciclos y entrada/salida.
+Este proyecto implementa un compilador para **BabyDuck**, un lenguaje imperativo con variables enteras y flotantes, funciones con parámetros, condiciones, ciclos y entrada/salida.
 
 El compilador se desarrolla en **Java** y usa **ANTLR4** para generar automáticamente el analizador léxico (Scanner) y el analizador sintáctico (Parser) a partir de un archivo de gramática. Sobre el árbol de parseo, un solo recorrido valida la semántica, asigna las direcciones virtuales y genera el código intermedio (cuádruplos). Si el programa no tiene errores, la máquina virtual ejecuta esos cuádruplos en la misma corrida.
 
@@ -58,6 +58,7 @@ operación, direcciones, la tabla de constantes y los tamaños e inicios del dir
 ```
 compilador/
 ├── pom.xml                                  Configuración de Maven y ANTLR
+├── README.md                                Instalación, compilación, pruebas y ejecución
 ├── docs/                                    Esta documentación
 ├── ejemplos/                                Programas .bd listos para ejecutar (factorial, Fibonacci, contextos anidados)
 └── src/

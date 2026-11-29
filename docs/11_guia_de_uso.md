@@ -43,7 +43,7 @@ El compilador está hecho en Java 25 con ANTLR 4.13.2. Los programas se guardan 
 ### Desde IntelliJ
 
 1. Abre `Main.java` y ejecútalo una vez (triángulo verde junto a `main`). La primera vez mostrará `Uso: Main <archivo.bd> [--tokens]`.
-2. En **Run → Edit Configurations…** escribe en **Program arguments** la ruta del programa, por ejemplo `ejemplos/factorial.bd`, y en **Working directory** `$PROJECT_DIR$`.
+2. En **Run → Edit Configurations…** escribe en **Program arguments** la ruta del programa, por ejemplo `ejemplos/factorial_recursivo.bd`, y en **Working directory** `$PROJECT_DIR$`.
 3. Ejecuta de nuevo.
 
 ### Desde la terminal
@@ -53,7 +53,7 @@ En la raíz del proyecto (Mac o Linux; en Windows el separador del classpath es 
 ```bash
 mvn -q compile
 mvn -q dependency:build-classpath -Dmdep.outputFile=cp.txt
-java -cp "target/classes:$(cat cp.txt)" com.babyduck.Main ejemplos/factorial.bd
+java -cp "target/classes:$(cat cp.txt)" com.babyduck.Main ejemplos/factorial_recursivo.bd
 ```
 
 ### Opciones
@@ -68,31 +68,35 @@ java -cp "target/classes:$(cat cp.txt)" com.babyduck.Main ejemplos/factorial.bd
 **Si el programa es correcto**, imprime `Programa válido`, el árbol sintáctico, el directorio de funciones (las variables con su dirección y, por función, su inicio, sus parámetros y cuánta memoria usa), la fila de cuádruplos y la tabla de constantes (ver [Código intermedio](#código-intermedio)). Después **ejecuta** el programa en la sección `=== Ejecución ===`: ahí aparece lo que imprime con `print`, y cada `read` espera un dato en la consola (en IntelliJ, en la ventana Run), uno por línea:
 
 ```text
-Programa válido: ejemplos/factorial.bd
-(program program _Factorial_ ; ...)
+Programa válido: ejemplos/factorial_recursivo.bd
+(program program _FactorialRecursivo_ ; ...)
 
 === Directorio de funciones ===
-Programa: _Factorial_
-Globales: [_N_:int@1000, _R_:int@1001]
-Segmento global: int 3, float 0, bool 0
+Programa: _FactorialRecursivo_
+Globales: [_K_:int@1000]
+Segmento global: int 2, float 0, bool 0
 Temporales de main: int 1, float 0, bool 0
-_Fact_ -> int (regreso en 1002)
+_Fact_ -> int (regreso en 1001)
   inicio:      1
-  params:      [_K_:int@3000]
+  params:      [_N_:int@3000]
   locales:     int 1, float 0, bool 0
   temporales:  int 3, float 0, bool 1
 
 === Cuádruplos ===
-#  op   izq  der  res
+#   op       izq                                      der       res
+0   GOTO     _                                        _         12
 ...
 
 === Tabla de constantes ===
 ...
 
 === Ejecución ===
+Da un número entero (0 a 12): 
 5
-factorial de 5 = 120
+5! = 120
 ```
+
+El `5` de la penúltima línea es el dato que se escribió en la consola.
 
 **Si tiene errores**, los lista con su fase, línea y columna, y termina con código de salida 1:
 

@@ -69,6 +69,10 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
         return generator.constants();
     }
 
+    // ==========================================================================
+    // 1. Métodos visit: puntos neurálgicos
+    // ==========================================================================
+
     // Programa
 
     @Override
@@ -274,48 +278,6 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
         return null;
     }
 
-    /** return en main: es error; si trae valor, se evalúa para reportar los errores de adentro */
-    private void returnOutsideFunction(Token keyword, BabyDuckParser.ExpressionContext value) {
-        error(keyword, "return solo puede usarse dentro de una función");
-        if (value != null) {
-            evaluate(value);
-        }
-    }
-
-    /** {@code return;} en void es válido (sale de la función); {@code return valor;} en void es error */
-    private void returnInVoid(Token keyword, BabyDuckParser.ExpressionContext value) {
-        if (value == null) {
-            generator.emitReturn(null, null);                            // RETURN _ _ _
-        } else {
-            error(keyword, "la función " + currentFunction.name() + " es void, no puede regresar un valor");
-            evaluate(value);
-        }
-    }
-
-    /**
-     * Función con valor: el return debe traer un valor que se pueda asignar al tipo de retorno.
-     * Genera RETURN valor _ dirección de regreso (la global de la función)
-     */
-    private void returnWithValue(Token keyword, BabyDuckParser.ExpressionContext value) {
-        String name = currentFunction.name();
-        Type returnType = currentFunction.returnType();
-        if (value == null) {
-            error(keyword, "la función " + name + " debe regresar un valor " + returnType.display());
-            return;
-        }
-        TypedOperand result = evaluate(value);
-        if (result.isError()) {
-            return;                                                      // ya se reportó
-        }
-        if (cube.canAssign(returnType, result.type())) {
-            generator.emitReturn(result.operand(),
-                    generator.returnSlot(name, returnType, currentFunction.returnAddress()));
-        } else {
-            error(value.getStart(), "la función " + name + " regresa " + returnType.display()
-                    + ", no puede regresar " + result.type().display());
-        }
-    }
-
     // Expresiones: dejan su resultado en las pilas. Después de cada operando se revisa
     // el tope de la pila de operadores para decidir si se genera el cuádruplo
 
@@ -345,23 +307,6 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
     public Void visitTerm(BabyDuckParser.TermContext ctx) {
         visitOperands(ctx, ctx.factor(), Op.MULT, Op.DIV);               // puntos 26 y 28 con * /
         return null;
-    }
-
-    /**
-     * Recorre los operandos de un exp o un term de izquierda a derecha. Antes de cada operando
-     * (salvo el primero) mete su operador; después de cada uno, si el tope de la pila es un
-     * operador de este nivel ({@code ops}), genera su cuádruplo
-     */
-    private void visitOperands(ParserRuleContext ctx, List<? extends ParserRuleContext> operands, Op... ops) {
-        for (int i = 0; i < operands.size(); i++) {
-            if (i > 0) {
-                pushOperator(operatorBefore(ctx, i));                    // punto 26: meter el operador
-            }
-            visit(operands.get(i));
-            if (generator.topIs(ops)) {
-                report(generator.generateBinary());                      // punto 28: cuádruplo + - o * /
-            }
-        }
     }
 
     /** {@code (+|-)? ( (expresión) | llamada | _Id_ | constante )} */
@@ -395,7 +340,9 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
         return null;
     }
 
-    // Auxiliares
+    // ==========================================================================
+    // 2. Auxiliares de validación: reglas semánticas y mensajes de error
+    // ==========================================================================
 
     /**
      * Declara una variable o parámetro en el alcance actual
@@ -450,26 +397,6 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
     }
 
     /**
-     * Variable con la siguiente dirección libre del segmento. Solo se pide cuando la
-     * declaración es válida, así una declaración repetida no gasta direcciones
-     */
-    private VariableInfo withAddress(Token token, String name, Type type, Segment segment) {
-        VariableInfo variable = new VariableInfo(name, type, generator.memory().allocate(segment, type));
-        reportMemoryOverflow(token);
-        return variable;
-    }
-
-    /**
-     * Reporta los rangos de direcciones que se llenaron (variables, temporales o constantes).
-     * Cada rango se reporta una sola vez; si la variable no cupo, sus usos no generan más errores
-     */
-    private void reportMemoryOverflow(Token where) {
-        for (String message : generator.memory().takeOverflows()) {
-            error(where, message);
-        }
-    }
-
-    /**
      * Operando de un nombre usado como variable. Si no es una variable visible,
      * reporta qué es en realidad y devuelve {@link Operand#ERROR}
      */
@@ -488,38 +415,6 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
             error(token, "la variable " + name + " no está declarada");
         }
         return Operand.ERROR;
-    }
-
-    /**
-     * Mete una constante a las pilas. Si el signo va pegado, se convierte junto con ella
-     * ({@code -2} es una constante negativa, sin cuádruplo); el + no cambia nada
-     */
-    private void pushConstant(BabyDuckParser.CteContext cte, TerminalNode sign) {
-        Type type = (cte.CTE_INT() != null) ? Type.INT : Type.FLOAT;
-        String text = cte.getText();
-        if (sign != null && sign.getSymbol().getType() == BabyDuckParser.MINUS) {
-            text = "-" + text;
-        }
-        Operand constant = generator.constant(text, type);
-        if (constant.isError()) {
-            Token where = (sign != null) ? sign.getSymbol() : cte.getStart();
-            error(where, "la constante " + text + " no cabe en " + type.display());
-        }
-        generator.pushOperand(constant);
-    }
-
-    /** Visita una expresión completa y saca su resultado de las pilas */
-    private TypedOperand evaluate(BabyDuckParser.ExpressionContext expression) {
-        visit(expression);
-        return generator.popOperand();
-    }
-
-    /** Un argumento se evalúa entre fondos falsos, para que no use operadores de afuera */
-    private TypedOperand evaluateArgument(BabyDuckParser.ExpressionContext argument) {
-        generator.pushFakeBottom();                                      // punto 18: fondo falso
-        visit(argument);
-        generator.popFakeBottom();                                       // punto 19: se quita
-        return generator.popOperand();
     }
 
     /**
@@ -596,35 +491,46 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
         return values;
     }
 
-    /**
-     * Punto 21: ERA, un PARAM por argumento y GOSUB. En una expresión deja en las pilas el
-     * temporal con la copia del valor de regreso (o ERROR si la función es void)
-     */
-    private void emitCall(FunctionInfo function, List<Operand> values, boolean inExpression, boolean voidValue) {
-        String name = function.name();
-        generator.emitEra(name, function.startQuad());                   // ERA después de los argumentos
-        for (int i = 0; i < values.size(); i++) {
-            generator.emitParam(values.get(i), i + 1,                    // PARAM argumento _ k
-                    function.params().get(i).address());
-        }
-        generator.emitGosub(name, function.startQuad());                 // GOSUB al inicio de la función
-
-        if (!inExpression) {
-            return;                                                      // como estatuto, el valor se descarta
-        }
-        if (voidValue) {
-            generator.pushOperand(Operand.ERROR);
-        } else {
-            // llamada en expresión: el valor de regreso se copia a un temporal propio
-            generator.emitCallResult(generator.returnSlot(name, function.returnType(), function.returnAddress()));
+    /** return en main: es error; si trae valor, se evalúa para reportar los errores de adentro */
+    private void returnOutsideFunction(Token keyword, BabyDuckParser.ExpressionContext value) {
+        error(keyword, "return solo puede usarse dentro de una función");
+        if (value != null) {
+            evaluate(value);
         }
     }
 
-    /** Tamaño usado en el segmento hasta ahora, por tipo (para el directorio de funciones) */
-    private MemorySize sizeOf(Segment segment) {
-        VirtualMemory memory = generator.memory();
-        return new MemorySize(memory.count(segment, Type.INT), memory.count(segment, Type.FLOAT),
-                memory.count(segment, Type.BOOL));
+    /** {@code return;} en void es válido (sale de la función); {@code return valor;} en void es error */
+    private void returnInVoid(Token keyword, BabyDuckParser.ExpressionContext value) {
+        if (value == null) {
+            generator.emitReturn(null, null);                            // RETURN _ _ _
+        } else {
+            error(keyword, "la función " + currentFunction.name() + " es void, no puede regresar un valor");
+            evaluate(value);
+        }
+    }
+
+    /**
+     * Función con valor: el return debe traer un valor que se pueda asignar al tipo de retorno.
+     * Genera RETURN valor _ dirección de regreso (la global de la función)
+     */
+    private void returnWithValue(Token keyword, BabyDuckParser.ExpressionContext value) {
+        String name = currentFunction.name();
+        Type returnType = currentFunction.returnType();
+        if (value == null) {
+            error(keyword, "la función " + name + " debe regresar un valor " + returnType.display());
+            return;
+        }
+        TypedOperand result = evaluate(value);
+        if (result.isError()) {
+            return;                                                      // ya se reportó
+        }
+        if (cube.canAssign(returnType, result.type())) {
+            generator.emitReturn(result.operand(),
+                    generator.returnSlot(name, returnType, currentFunction.returnAddress()));
+        } else {
+            error(value.getStart(), "la función " + name + " regresa " + returnType.display()
+                    + ", no puede regresar " + result.type().display());
+        }
     }
 
     /** La condición de if/while debe ser BOOL; regresa el operando de la condición */
@@ -635,31 +541,6 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
                     + " debe ser una comparación (bool), se obtuvo " + result.type().display());
         }
         return result;
-    }
-
-    /** Mete a la pila el operador de este token, con su posición */
-    private void pushOperator(Token op) {
-        generator.pushOperator(Op.fromSymbol(op.getText()), op.getLine(), op.getCharPositionInLine());
-    }
-
-    /** Reporta una operación binaria que el cubo rechazó (si un operando ya era ERROR no se reporta) */
-    private void report(Outcome outcome) {
-        if (!outcome.failed()) {
-            return;
-        }
-        // "y" cambia a "e" antes de una palabra que suena a "i" (bool e int)
-        String and = outcome.right().display().startsWith("i") ? " e " : " y ";
-        errors.semantic(outcome.line(), outcome.column(), "no se puede aplicar " + outcome.op().symbol()
-                + " entre " + outcome.left().display() + and + outcome.right().display());
-    }
-
-    /**
-     * Operador entre el operando {@code i-1} y el {@code i} de {@code exp} o {@code term}.
-     * Sin etiquetas en la gramática, los hijos quedan alternados:
-     * [operando, op, operando, op, operando], así que el operador i está en la posición 2i-1
-     */
-    private static Token operatorBefore(ParserRuleContext ctx, int i) {
-        return ((TerminalNode) ctx.getChild(2 * i - 1)).getSymbol();
     }
 
     /**
@@ -722,6 +603,27 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
         return false;
     }
 
+    /**
+     * Reporta los rangos de direcciones que se llenaron (variables, temporales o constantes).
+     * Cada rango se reporta una sola vez; si la variable no cupo, sus usos no generan más errores
+     */
+    private void reportMemoryOverflow(Token where) {
+        for (String message : generator.memory().takeOverflows()) {
+            error(where, message);
+        }
+    }
+
+    /** Reporta una operación binaria que el cubo rechazó (si un operando ya era ERROR no se reporta) */
+    private void report(Outcome outcome) {
+        if (!outcome.failed()) {
+            return;
+        }
+        // "y" cambia a "e" antes de una palabra que suena a "i" (bool e int)
+        String and = outcome.right().display().startsWith("i") ? " e " : " y ";
+        errors.semantic(outcome.line(), outcome.column(), "no se puede aplicar " + outcome.op().symbol()
+                + " entre " + outcome.left().display() + and + outcome.right().display());
+    }
+
     private static String describe(NameKind kind) {
         return switch (kind) {
             case PROGRAM -> "nombre del programa";
@@ -732,5 +634,113 @@ public class SemanticAnalyzer extends BabyDuckBaseVisitor<Void> {
 
     private void error(Token token, String message) {
         errors.semantic(token.getLine(), token.getCharPositionInLine(), message);
+    }
+
+    // ==========================================================================
+    // 3. Auxiliares de generación: direcciones, pilas y cuádruplos
+    // ==========================================================================
+
+    /**
+     * Recorre los operandos de un exp o un term de izquierda a derecha. Antes de cada operando
+     * (salvo el primero) mete su operador; después de cada uno, si el tope de la pila es un
+     * operador de este nivel ({@code ops}), genera su cuádruplo
+     */
+    private void visitOperands(ParserRuleContext ctx, List<? extends ParserRuleContext> operands, Op... ops) {
+        for (int i = 0; i < operands.size(); i++) {
+            if (i > 0) {
+                pushOperator(operatorBefore(ctx, i));                    // punto 26: meter el operador
+            }
+            visit(operands.get(i));
+            if (generator.topIs(ops)) {
+                report(generator.generateBinary());                      // punto 28: cuádruplo + - o * /
+            }
+        }
+    }
+
+    /**
+     * Operador entre el operando {@code i-1} y el {@code i} de {@code exp} o {@code term}.
+     * Sin etiquetas en la gramática, los hijos quedan alternados:
+     * [operando, op, operando, op, operando], así que el operador i está en la posición 2i-1
+     */
+    private static Token operatorBefore(ParserRuleContext ctx, int i) {
+        return ((TerminalNode) ctx.getChild(2 * i - 1)).getSymbol();
+    }
+
+    /** Mete a la pila el operador de este token, con su posición */
+    private void pushOperator(Token op) {
+        generator.pushOperator(Op.fromSymbol(op.getText()), op.getLine(), op.getCharPositionInLine());
+    }
+
+    /**
+     * Mete una constante a las pilas. Si el signo va pegado, se convierte junto con ella
+     * ({@code -2} es una constante negativa, sin cuádruplo); el + no cambia nada
+     */
+    private void pushConstant(BabyDuckParser.CteContext cte, TerminalNode sign) {
+        Type type = (cte.CTE_INT() != null) ? Type.INT : Type.FLOAT;
+        String text = cte.getText();
+        if (sign != null && sign.getSymbol().getType() == BabyDuckParser.MINUS) {
+            text = "-" + text;
+        }
+        Operand constant = generator.constant(text, type);
+        if (constant.isError()) {
+            Token where = (sign != null) ? sign.getSymbol() : cte.getStart();
+            error(where, "la constante " + text + " no cabe en " + type.display());
+        }
+        generator.pushOperand(constant);
+    }
+
+    /** Visita una expresión completa y saca su resultado de las pilas */
+    private TypedOperand evaluate(BabyDuckParser.ExpressionContext expression) {
+        visit(expression);
+        return generator.popOperand();
+    }
+
+    /** Un argumento se evalúa entre fondos falsos, para que no use operadores de afuera */
+    private TypedOperand evaluateArgument(BabyDuckParser.ExpressionContext argument) {
+        generator.pushFakeBottom();                                      // punto 18: fondo falso
+        visit(argument);
+        generator.popFakeBottom();                                       // punto 19: se quita
+        return generator.popOperand();
+    }
+
+    /**
+     * Punto 21: ERA, un PARAM por argumento y GOSUB. En una expresión deja en las pilas el
+     * temporal con la copia del valor de regreso (o ERROR si la función es void)
+     */
+    private void emitCall(FunctionInfo function, List<Operand> values, boolean inExpression, boolean voidValue) {
+        String name = function.name();
+        generator.emitEra(name, function.startQuad());                   // ERA después de los argumentos
+        for (int i = 0; i < values.size(); i++) {
+            generator.emitParam(values.get(i), i + 1,                    // PARAM argumento _ k
+                    function.params().get(i).address());
+        }
+        generator.emitGosub(name, function.startQuad());                 // GOSUB al inicio de la función
+
+        if (!inExpression) {
+            return;                                                      // como estatuto, el valor se descarta
+        }
+        if (voidValue) {
+            generator.pushOperand(Operand.ERROR);
+        } else {
+            // llamada en expresión: el valor de regreso se copia a un temporal propio
+            generator.emitCallResult(generator.returnSlot(name, function.returnType(), function.returnAddress()));
+        }
+    }
+
+    /**
+     * Variable con la siguiente dirección libre del segmento. Solo se pide cuando la
+     * declaración es válida, así una declaración repetida no gasta direcciones
+     */
+    private VariableInfo withAddress(Token token, String name, Type type, Segment segment) {
+        VariableInfo variable = new VariableInfo(name, type, generator.memory().allocate(segment, type));
+        reportMemoryOverflow(token);
+        return variable;
+    }
+
+    /** Tamaño usado en el segmento hasta ahora, por tipo (para el directorio de funciones) */
+    private MemorySize sizeOf(Segment segment) {
+        VirtualMemory memory = generator.memory();
+        return new MemorySize(memory.count(segment, Type.INT), memory.count(segment, Type.FLOAT),
+                memory.count(segment, Type.BOOL));
     }
 }
