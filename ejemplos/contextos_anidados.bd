@@ -1,4 +1,5 @@
-// Contextos anidados: _Uno_ llama a _Dos_ y _Dos_ a _Tres_; cada una conserva sus valores al regresar
+// Contextos anidados: _Uno_ llama a _Dos_ y _Dos_ a _Tres_;
+// cada una conserva sus valores al regresar
 program _ContextosAnidados_;
 var _G_, _R_ : int;
 int _Tres_(_C_ : int) [ var _Z_ : int; {

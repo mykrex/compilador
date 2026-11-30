@@ -18,7 +18,7 @@
 
 ## Entrega 1: Scanner, Parser y Test-Plan
 
-**Herramienta:** Claude (Anthropic)
+**Herramienta:** Claude (Anthropic), modelo Opus 5.5
 
 | Actividad                | Uso de la IA                                                                              | Trabajo propio / verificación                                                  |
 | ------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -60,7 +60,7 @@ La forma de trabajo fue que la IA propuso un plan por bloques y, antes de progra
 
 ## Entrega 4: Estatutos no lineales, funciones y direcciones virtuales
 
-**Herramienta:** Claude Code (Anthropic), modelo Opus 5.5, dentro del editor
+**Herramienta:** Claude Code (Anthropic), modelo Opus 5.5, y CLI dentro del editor
 
 **Forma de trabajo.** La herramienta trabajó sobre el repositorio con reglas fijas: proponer
 opciones con ventajas, desventajas y una recomendación antes de cada decisión de diseño; El trabajo se dividió en cuatro
@@ -78,7 +78,7 @@ corrieron en IntelliJ (120, 122 y 123 pruebas, sin fallas).
 
 ## Entrega 5: Máquina virtual y memoria de ejecución
 
-**Herramienta:** Claude Code (Anthropic), modelo Opus 5.5, dentro del editor
+**Herramienta:** Claude Code (Anthropic), modelo Opus 5.5, y CLI dentro del editor
 
 **Forma de trabajo.** Las mismas reglas que en la entrega 4. La herramienta revisó lo que ya estaba preparado en el repositorio, y propuso un plan por bloques. El
 plan se aprobó con ajustes propios. Al terminar cada bloque, las pruebas se corrieron en IntelliJ
