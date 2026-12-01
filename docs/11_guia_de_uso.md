@@ -42,13 +42,15 @@ El compilador está hecho en Java 25 con ANTLR 4.13.2. Los programas se guardan 
 
 ### Desde IntelliJ
 
-1. Abre `Main.java` y ejecútalo una vez (triángulo verde junto a `main`). La primera vez mostrará `Uso: Main <archivo.bd> [--tokens]`.
-2. En **Run → Edit Configurations…** escribe en **Program arguments** la ruta del programa, por ejemplo `ejemplos/factorial_recursivo.bd`, y en **Working directory** `$PROJECT_DIR$`.
-3. Ejecuta de nuevo.
+1. La primera vez, en la ventana **Maven** (derecha) → **Lifecycle** → doble clic en `compile`. Genera el lexer y el parser a partir de la gramática.
+2. Abre `Main.java` y presiona el botón verde junto a `main`. Si no tiene configurado un programa, muestra `Uso: Main <archivo.bd> [--tokens]`.
+3. En **Run → Edit Configurations… → Main** escribe en **Program arguments** la ruta del programa, por ejemplo `ejemplos/factorial_recursivo.bd`, y ejecuta de nuevo.
+
+Si aparece `cannot find symbol: class BabyDuckParser`, haz el paso 1 y después **Sync All Maven Projects** en la ventana Maven.
 
 ### Desde la terminal
 
-En la raíz del proyecto (Mac o Linux; en Windows el separador del classpath es `;`):
+Requiere Maven. En la raíz del proyecto:
 
 ```bash
 mvn -q compile
@@ -56,12 +58,18 @@ mvn -q dependency:build-classpath -Dmdep.outputFile=cp.txt
 java -cp "target/classes:$(cat cp.txt)" com.babyduck.Main ejemplos/factorial_recursivo.bd
 ```
 
+En Windows (PowerShell), el separador del classpath es `;` y la ruta usa `\`:
+
+```powershell
+java -cp "target/classes;$(Get-Content cp.txt)" com.babyduck.Main ejemplos\factorial_recursivo.bd
+```
+
 ### Opciones
 
-| Comando                     | Qué hace                                                                   |
-| --------------------------- | -------------------------------------------------------------------------- |
+| Comando                     | Qué hace                                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `Main programa.bd`          | Revisa el programa (léxico, sintaxis y semántica), muestra sus cuádruplos y, si no hay errores, lo ejecuta |
-| `Main programa.bd --tokens` | Además, imprime la lista de tokens que encontró el analizador léxico       |
+| `Main programa.bd --tokens` | Además, imprime la lista de tokens que encontró el analizador léxico                                       |
 
 ### Qué muestra el compilador
 
@@ -91,7 +99,7 @@ _Fact_ -> int (regreso en 1001)
 ...
 
 === Ejecución ===
-Da un número entero (0 a 12): 
+Da un número entero (0 a 12):
 5
 5! = 120
 ```
@@ -189,12 +197,12 @@ Una constante entera que no cabe en un `int`, o una flotante tan grande que no p
 
 Texto entre comillas dobles, por ejemplo `"Resultado: "`. Solo pueden usarse dentro de `print`. No pueden ocupar más de una línea. Se aceptan secuencias con diagonal invertida; al imprimir, la máquina virtual interpreta cuatro:
 
-| Secuencia | Se imprime |
-|---|---|
-| `\n` | salto de línea |
-| `\t` | tabulador |
-| `\"` | comilla doble |
-| `\\` | diagonal invertida |
+| Secuencia | Se imprime         |
+| --------- | ------------------ |
+| `\n`      | salto de línea     |
+| `\t`      | tabulador          |
+| `\"`      | comilla doble      |
+| `\\`      | diagonal invertida |
 
 Cualquier otro carácter después de `\` se imprime tal cual, sin la diagonal: `"\a"` imprime `a`.
 
@@ -480,14 +488,14 @@ Los errores léxicos y sintácticos los genera ANTLR y aparecen en inglés. Los 
 
 Detienen el programa con el número del cuádruplo donde ocurrieron, por ejemplo `Error de ejecución en el cuádruplo 3: división entre cero`, y terminan con código de salida 1. Lo que se imprimió antes del error se conserva.
 
-| Mensaje                                           | Causa                                                            | Corrección                                              |
-| ------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------- |
-| `división entre cero`                             | El divisor vale 0                                                | Revisa el divisor con un `if` antes de dividir          |
-| `la dirección 1001 no tiene valor`                | Se usa una variable antes de asignarle un valor                  | Asígnale un valor (o léelo con `read`) antes de usarla  |
-| `se esperaba un int y se leyó "2.5"`              | El dato escrito en la consola no corresponde al tipo de la variable | Escribe un entero para `int`; un número para `float` |
-| `no hay más datos de entrada`                     | Un `read` no recibió dato                                        | Escribe un dato por cada `read`                         |
-| `el int "99999999999" está fuera de rango`        | El entero leído no cabe en `int`                                 | Usa un número entre `-2147483648` y `2147483647`        |
-| `se excedió el límite de 10000 llamadas anidadas` | Recursión sin caso base (o demasiado profunda)                   | Revisa que la función tenga un caso que no se llame a sí misma |
+| Mensaje                                           | Causa                                                               | Corrección                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `división entre cero`                             | El divisor vale 0                                                   | Revisa el divisor con un `if` antes de dividir                 |
+| `la dirección 1001 no tiene valor`                | Se usa una variable antes de asignarle un valor                     | Asígnale un valor (o léelo con `read`) antes de usarla         |
+| `se esperaba un int y se leyó "2.5"`              | El dato escrito en la consola no corresponde al tipo de la variable | Escribe un entero para `int`; un número para `float`           |
+| `no hay más datos de entrada`                     | Un `read` no recibió dato                                           | Escribe un dato por cada `read`                                |
+| `el int "99999999999" está fuera de rango`        | El entero leído no cabe en `int`                                    | Usa un número entre `-2147483648` y `2147483647`               |
+| `se excedió el límite de 10000 llamadas anidadas` | Recursión sin caso base (o demasiado profunda)                      | Revisa que la función tenga un caso que no se llame a sí misma |
 
 ---
 

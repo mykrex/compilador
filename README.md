@@ -12,31 +12,36 @@ La documentación completa está en [`docs/`](docs/01_overview.md).
 
 ## 1. Qué instalar
 
-| Programa                                        | Para qué                                              |
-| ----------------------------------------------- | ----------------------------------------------------- |
-| **JDK 25** (por ejemplo, Temurin 25)            | Compilar y ejecutar el proyecto                       |
-| **IntelliJ IDEA** (trae Maven) o **Maven 3.9+** | Descargar las librerías, generar el parser y compilar |
+Funciona en Windows, macOS y Linux.
+
+| Programa                                  | Para qué                                                   |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| **JDK 25** (por ejemplo, Temurin 25)      | Compilar y ejecutar el proyecto (obligatorio)              |
+| **IntelliJ IDEA** (Community es gratuita) | Recomendado: trae Maven integrado y puede descargar el JDK |
+| **Maven 3.9+**                            | Solo si no se usa IntelliJ (terminal u otro IDE con Maven) |
 
 No hace falta instalar ANTLR ni JUnit: la primera vez que compila, Maven los descarga (se necesita
 internet) y genera el Scanner y el Parser a partir de la gramática.
 
 Para revisar la versión de Java en una terminal: `java -version` debe decir `25`.
 
-## 2. Qué copiar y dónde
+## 2. Abrir el proyecto en IntelliJ
 
 1. Descomprime el zip en cualquier carpeta. La carpeta que tiene `pom.xml` es la **raíz del proyecto**.
-2. En IntelliJ: **File → Open…** y elige esa carpeta. Ábrela como proyecto Maven y, si lo pregunta,
-   elige el JDK 25 en **File → Project Structure → SDK**.
-3. Para probar un programa propio, guárdalo con extensión `.bd`, por ejemplo en `ejemplos/`.
+2. **File → Open…**, elige esa carpeta y espera a que termine de cargar Maven (barra inferior).
+3. Si no hay JDK 25: **File → Project Structure → Project → SDK → Download JDK**, versión 25.
 
 ## 3. Compilar y correr las pruebas
 
 **En IntelliJ** (ventana **Maven**, a la derecha → **Lifecycle**):
 
-1. Doble clic en `compile`. Genera el parser y compila. Hay que hacerlo una vez antes de ejecutar `Main`.
+1. Doble clic en `compile`. Genera el lexer y el parser a partir de `BabyDuck.g4` y compila.
 2. Doble clic en `test`. Debe terminar con `Tests run: 146, Failures: 0, Errors: 0`.
 
-**En la terminal**, desde la raíz del proyecto:
+Si al ejecutar `Main` aparece `cannot find symbol: class BabyDuckParser`, falta el paso 1. Haz
+`compile` y después presiona **Sync All Maven Projects** (flechas circulares en la ventana Maven).
+
+**En la terminal** (requiere Maven), desde la raíz del proyecto:
 
 ```bash
 mvn compile
@@ -47,27 +52,35 @@ mvn test
 
 **En IntelliJ:**
 
-1. Abre `src/main/java/com/babyduck/Main.java` y ejecútalo con el botón verde junto a `main`.
-   La primera vez muestra `Uso: Main <archivo.bd> [--tokens]`.
-2. En **Run → Edit Configurations…** escribe en **Program arguments** la ruta del programa, por
-   ejemplo `ejemplos/factorial_recursivo.bd`, y en **Working directory** `$PROJECT_DIR$`.
+1. Abre `src/main/java/com/babyduck/Main.java` y presiona el botón verde junto a `main`.
+   Si no tiene configurado un programa, muestra `Uso: Main <archivo.bd> [--tokens]`.
+2. En **Run → Edit Configurations… → Main**, escribe en **Program arguments** la ruta del programa,
+   por ejemplo `ejemplos/factorial_recursivo.bd`.
 3. Ejecuta de nuevo. Si el programa usa `read`, escribe el dato en la ventana **Run** y presiona Enter.
 
-**En la terminal** (Mac o Linux), desde la raíz del proyecto:
+Para probar otro programa, cambia la ruta en **Program arguments** (por ejemplo `ejemplos/fibonacci_funcion.bd`).
+
+**En la terminal** (requiere Maven), desde la raíz del proyecto:
 
 ```bash
 mvn -q compile
 mvn -q dependency:build-classpath -Dmdep.outputFile=cp.txt
+```
+
+Mac y Linux:
+
+```bash
 java -cp "target/classes:$(cat cp.txt)" com.babyduck.Main ejemplos/factorial_recursivo.bd
 ```
 
-En Windows (PowerShell) el separador es `;`:
+Windows (PowerShell):
 
 ```powershell
 java -cp "target/classes;$(Get-Content cp.txt)" com.babyduck.Main ejemplos\factorial_recursivo.bd
 ```
 
-Para ver además la lista de tokens, agrega `--tokens` después del archivo.
+Para otro programa, cambia la ruta del archivo. Para ver además la lista de tokens, agrega
+`--tokens` después del archivo.
 
 ### Qué se ve
 
